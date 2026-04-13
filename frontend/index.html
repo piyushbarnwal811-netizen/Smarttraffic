@@ -1,0 +1,452 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Smart Traffic Signal System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="main-container">
+    <header class="hero">
+      <div class="incident-banner" id="incidentBanner">
+        <span>🚨 Incident Alert:</span>
+        <span id="incidentText">All clear. No active incidents.</span>
+      </div>
+      <div class="hero-text">
+        <div class="pill-row">
+          <span class="pill">Live Control</span>
+          <span class="pill pill-ghost">AI Junction</span>
+        </div>
+        <h1>🚦 AI Smart Traffic Signal System</h1>
+        <p class="subtitle">
+          Adaptive signal timing with real-time vehicle flow, emergency override,
+          and manual lane control in one clean dashboard.
+        </p>
+      </div>
+
+      <div class="hero-panels">
+        <div class="status-card panel">
+          <div class="panel-title">System Status</div>
+          <div class="kv"><strong>Mode:</strong> <span id="modeStatus">AUTO</span></div>
+          <div class="kv"><strong>Emergency:</strong> <span id="emergencyStatus">OFF</span></div>
+          <div class="kv"><strong>Current Lane:</strong> <span id="activeLaneText">-</span></div>
+        </div>
+
+        <div class="timer-card panel">
+          <div class="panel-title">Signal Progress</div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <div class="signal-text" id="currentSignal">Current Signal: Loading...</div>
+        </div>
+
+        <div class="panel clock-card">
+          <div class="panel-title">City Clock</div>
+          <div class="clock-value" id="clockTime">--:--:--</div>
+          <div class="clock-sub" id="clockDate">--</div>
+          <label class="toggle-row">
+            <input type="checkbox" id="autoThemeToggle" />
+            <span>Auto Day/Night</span>
+          </label>
+        </div>
+      </div>
+
+      <button id="themeToggle" class="btn btn-ghost" type="button">Dark Mode</button>
+    </header>
+
+    <section class="metrics-section">
+      <div class="section-title">Live Metrics</div>
+      <div class="metrics-grid">
+        <div class="panel metric-card">
+          <div class="metric-label">Total Vehicles</div>
+          <div class="metric-value" id="totalVehicles">0</div>
+        </div>
+        <div class="panel metric-card">
+          <div class="metric-label">Busiest Lane</div>
+          <div class="metric-value" id="busiestLane">-</div>
+        </div>
+        <div class="panel metric-card">
+          <div class="metric-label">Avg Signal Time</div>
+          <div class="metric-value" id="avgSignal">0s</div>
+        </div>
+        <div class="panel metric-card">
+          <div class="metric-label">Throughput (per cycle)</div>
+          <div class="metric-value" id="throughput">0</div>
+        </div>
+      </div>
+
+      <div class="panel chart-card">
+        <div class="panel-title">Traffic History</div>
+        <canvas id="trafficChart" width="900" height="180"></canvas>
+      </div>
+
+      <div class="panel legend-card">
+        <div class="panel-title">Lane Heatmap</div>
+        <div class="legend-row">
+          <span class="legend-dot low"></span> Low
+          <span class="legend-dot medium"></span> Medium
+          <span class="legend-dot high"></span> High
+        </div>
+      </div>
+
+      <div class="panel lane-bars">
+        <div class="lane-bar" data-lane="lane1">
+          <span>Lane 1</span>
+          <div class="bar-track"><div class="bar-fill" id="bar-lane1"></div></div>
+          <span id="count-lane1">0</span>
+        </div>
+        <div class="lane-bar" data-lane="lane2">
+          <span>Lane 2</span>
+          <div class="bar-track"><div class="bar-fill" id="bar-lane2"></div></div>
+          <span id="count-lane2">0</span>
+        </div>
+        <div class="lane-bar" data-lane="lane3">
+          <span>Lane 3</span>
+          <div class="bar-track"><div class="bar-fill" id="bar-lane3"></div></div>
+          <span id="count-lane3">0</span>
+        </div>
+        <div class="lane-bar" data-lane="lane4">
+          <span>Lane 4</span>
+          <div class="bar-track"><div class="bar-fill" id="bar-lane4"></div></div>
+          <span id="count-lane4">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sim-section">
+      <div class="section-title">Simulation Controls</div>
+      <div class="panel sim-panel">
+        <div class="sim-row">
+          <label for="congestionRange">Congestion Level</label>
+          <input type="range" id="congestionRange" min="0" max="100" value="35" />
+          <span id="congestionValue">35%</span>
+        </div>
+        <div class="sim-row">
+          <label for="speedRange">Flow Speed</label>
+          <input type="range" id="speedRange" min="0.5" max="2" step="0.1" value="1" />
+          <span id="speedValue">1.0x</span>
+        </div>
+        <div class="sim-row">
+          <label class="toggle-row">
+            <input type="checkbox" id="priorityToggle" checked />
+            <span>Priority Vehicles (Ambulance/Bus)</span>
+          </label>
+          <div class="select-wrap">
+            <label for="priorityWeight">Priority Weight</label>
+            <select id="priorityWeight">
+              <option value="3">Low</option>
+              <option value="4" selected>Medium</option>
+              <option value="6">High</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="incident-section">
+      <div class="section-title">Incident Controls</div>
+      <div class="panel incident-panel">
+        <div class="sim-row">
+          <label for="incidentLane">Lane</label>
+          <select id="incidentLane">
+            <option value="Lane 1">Lane 1</option>
+            <option value="Lane 2">Lane 2</option>
+            <option value="Lane 3">Lane 3</option>
+            <option value="Lane 4">Lane 4</option>
+          </select>
+          <label for="incidentSeverity">Severity</label>
+          <select id="incidentSeverity">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-danger" id="incidentTrigger">Trigger Incident</button>
+          <button class="btn btn-outline" id="incidentClear">Clear Incident</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="junction-section">
+      <div class="section-title">Junction View</div>
+      <div class="junction-wrapper">
+        <div class="junction">
+          <div class="grid-overlay"></div>
+
+          <!-- TOP ROAD -->
+          <div class="road vertical top-road" id="lane3">
+            <div class="signal signal-top">
+              <span class="light red-light"></span>
+              <span class="light yellow-light"></span>
+              <span class="light green-light"></span>
+            </div>
+
+            <div class="lane-label lane-label-top">Lane 3</div>
+            <div class="vehicle-info info-top" id="info-lane3">Waiting...</div>
+            <div class="waiting-badge waiting-top" id="wait-lane3">Wait: 0s</div>
+            <div class="lane-cars lane-cars-top lane-in" id="cars-lane3-in"></div>
+            <div class="lane-cars lane-cars-top lane-out" id="cars-lane3-out"></div>
+            <div class="vehicle-icons vehicle-icons-top" id="icons-lane3"></div>
+            <div class="arrow arrow-down">⬇</div>
+          </div>
+
+          <!-- BOTTOM ROAD -->
+          <div class="road vertical bottom-road" id="lane4">
+            <div class="signal signal-bottom">
+              <span class="light red-light"></span>
+              <span class="light yellow-light"></span>
+              <span class="light green-light"></span>
+            </div>
+
+            <div class="lane-label lane-label-bottom">Lane 4</div>
+            <div class="vehicle-info info-bottom" id="info-lane4">Waiting...</div>
+            <div class="waiting-badge waiting-bottom" id="wait-lane4">Wait: 0s</div>
+            <div class="lane-cars lane-cars-bottom lane-in" id="cars-lane4-in"></div>
+            <div class="lane-cars lane-cars-bottom lane-out" id="cars-lane4-out"></div>
+            <div class="vehicle-icons vehicle-icons-bottom" id="icons-lane4"></div>
+            <div class="arrow arrow-up">⬆</div>
+          </div>
+
+          <!-- LEFT ROAD -->
+          <div class="road horizontal left-road" id="lane1">
+            <div class="signal signal-left">
+              <span class="light red-light"></span>
+              <span class="light yellow-light"></span>
+              <span class="light green-light"></span>
+            </div>
+
+            <div class="lane-label lane-label-left">Lane 1</div>
+            <div class="vehicle-info info-left" id="info-lane1">Waiting...</div>
+            <div class="waiting-badge waiting-left" id="wait-lane1">Wait: 0s</div>
+            <div class="lane-cars lane-cars-left lane-in" id="cars-lane1-in"></div>
+            <div class="lane-cars lane-cars-left lane-out" id="cars-lane1-out"></div>
+            <div class="vehicle-icons vehicle-icons-left" id="icons-lane1"></div>
+            <div class="arrow arrow-right">➡</div>
+          </div>
+
+          <!-- RIGHT ROAD -->
+          <div class="road horizontal right-road" id="lane2">
+            <div class="signal signal-right">
+              <span class="light red-light"></span>
+              <span class="light yellow-light"></span>
+              <span class="light green-light"></span>
+            </div>
+
+            <div class="lane-label lane-label-right">Lane 2</div>
+            <div class="vehicle-info info-right" id="info-lane2">Waiting...</div>
+            <div class="waiting-badge waiting-right" id="wait-lane2">Wait: 0s</div>
+            <div class="lane-cars lane-cars-right lane-in" id="cars-lane2-in"></div>
+            <div class="lane-cars lane-cars-right lane-out" id="cars-lane2-out"></div>
+            <div class="vehicle-icons vehicle-icons-right" id="icons-lane2"></div>
+            <div class="arrow arrow-left">⬅</div>
+          </div>
+
+          <div class="zebra zebra-top"></div>
+          <div class="zebra zebra-bottom"></div>
+          <div class="zebra zebra-left"></div>
+          <div class="zebra zebra-right"></div>
+
+          <div class="center-box">
+            <div class="center-text">SMART<br>JUNCTION</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls-section">
+      <div class="section-title">Control Center</div>
+      <div class="control-grid">
+        <div class="panel control-panel">
+          <div class="panel-title">Quick Actions</div>
+          <div class="btn-row">
+            <button class="btn" onclick="loadTrafficData()">Refresh Data</button>
+            <button class="btn btn-ghost" onclick="setMode('auto')">Auto Mode</button>
+            <button class="btn btn-ghost" onclick="setMode('manual')">Manual Mode</button>
+            <button class="btn btn-danger" onclick="clearEmergency()">Clear Emergency</button>
+          </div>
+        </div>
+
+        <div class="panel control-panel">
+          <div class="panel-title">Voice Announcements</div>
+          <div class="btn-row">
+            <button class="btn btn-outline" id="voiceToggle">Voice: Off</button>
+            <button class="btn btn-ghost" id="voiceTest">Test Voice</button>
+          </div>
+        </div>
+
+        <div class="panel control-panel">
+          <div class="panel-title">Emergency Override</div>
+          <div class="btn-row">
+            <button class="btn btn-danger" onclick="activateEmergency('lane1')">🚑 Lane 1</button>
+            <button class="btn btn-danger" onclick="activateEmergency('lane2')">🚑 Lane 2</button>
+            <button class="btn btn-danger" onclick="activateEmergency('lane3')">🚑 Lane 3</button>
+            <button class="btn btn-danger" onclick="activateEmergency('lane4')">🚑 Lane 4</button>
+          </div>
+        </div>
+
+        <div class="panel control-panel">
+          <div class="panel-title">Manual Lane Control</div>
+          <div class="btn-row">
+            <button class="btn btn-outline" onclick="manualSelectLane('lane1')">Open Lane 1</button>
+            <button class="btn btn-outline" onclick="manualSelectLane('lane2')">Open Lane 2</button>
+            <button class="btn btn-outline" onclick="manualSelectLane('lane3')">Open Lane 3</button>
+            <button class="btn btn-outline" onclick="manualSelectLane('lane4')">Open Lane 4</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="camera-section">
+      <div class="section-title">Live Cameras</div>
+      <div class="panel camera-box">
+        <div class="camera-header">
+          <h2>📸 4-Channel Camera Feed</h2>
+          <p class="subtitle">Monitor all four lanes and capture snapshots for audits.</p>
+          <div class="camera-status">
+            Status: <span id="cameraStatus">Idle</span> ·
+            AI Count: <span id="visionStatus">Off</span> ·
+            Recording: <span id="recordingStatus">Off</span> ·
+            Time: <span id="recordingTime">00:00</span>
+          </div>
+        </div>
+
+        <div class="camera-body">
+          <div class="camera-grid">
+            <div class="camera-tile">
+              <div class="camera-title">Lane 1</div>
+              <div class="camera-stage">
+                <video id="cameraVideo" autoplay playsinline muted></video>
+                <canvas id="canvas" style="display:none;"></canvas>
+                <canvas id="roiCanvas"></canvas>
+                <div class="camera-overlay" id="cameraOverlay">
+                  <div class="overlay-title">Camera Ready</div>
+                  <div class="overlay-sub">Click Start Camera to begin</div>
+                </div>
+              </div>
+              <div class="camera-tile-meta">
+                Status: <span id="cameraStatusLane1">Idle</span> ·
+                Res: <span id="cameraResolutionLane1">--</span>
+              </div>
+            </div>
+
+            <div class="camera-tile">
+              <div class="camera-title">Lane 2</div>
+              <div class="camera-stage">
+                <video id="cameraVideo2" autoplay playsinline muted></video>
+                <div class="camera-overlay" id="cameraOverlay2">
+                  <div class="overlay-title">Camera Ready</div>
+                  <div class="overlay-sub">Click Start Camera to begin</div>
+                </div>
+              </div>
+              <div class="camera-tile-meta">
+                Status: <span id="cameraStatusLane2">Idle</span> ·
+                Res: <span id="cameraResolutionLane2">--</span>
+              </div>
+            </div>
+
+            <div class="camera-tile">
+              <div class="camera-title">Lane 3</div>
+              <div class="camera-stage">
+                <video id="cameraVideo3" autoplay playsinline muted></video>
+                <div class="camera-overlay" id="cameraOverlay3">
+                  <div class="overlay-title">Camera Ready</div>
+                  <div class="overlay-sub">Click Start Camera to begin</div>
+                </div>
+              </div>
+              <div class="camera-tile-meta">
+                Status: <span id="cameraStatusLane3">Idle</span> ·
+                Res: <span id="cameraResolutionLane3">--</span>
+              </div>
+            </div>
+
+            <div class="camera-tile">
+              <div class="camera-title">Lane 4</div>
+              <div class="camera-stage">
+                <video id="cameraVideo4" autoplay playsinline muted></video>
+                <div class="camera-overlay" id="cameraOverlay4">
+                  <div class="overlay-title">Camera Ready</div>
+                  <div class="overlay-sub">Click Start Camera to begin</div>
+                </div>
+              </div>
+              <div class="camera-tile-meta">
+                Status: <span id="cameraStatusLane4">Idle</span> ·
+                Res: <span id="cameraResolutionLane4">--</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="camera-side">
+            <div class="camera-kv">
+              <span>Resolution</span>
+              <strong id="cameraResolutionMain">--</strong>
+            </div>
+            <div class="camera-kv">
+              <span>FPS</span>
+              <strong id="cameraFps">--</strong>
+            </div>
+            <div class="camera-kv">
+              <span>Snapshots</span>
+              <strong id="snapshotCount">0</strong>
+            </div>
+            <div class="camera-kv">
+              <span>Active Lane ROI</span>
+              <strong id="roiActiveLane">Lane 1</strong>
+            </div>
+            <label class="toggle-row">
+              <input type="checkbox" id="mirrorToggle" />
+              <span>Mirror View</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="cameraAutoStart" />
+              <span>Auto Start Camera</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="roi-panel">
+          <div class="roi-row">
+            <label for="roiLane">ROI Lane</label>
+            <select id="roiLane">
+              <option value="lane1">Lane 1</option>
+              <option value="lane2">Lane 2</option>
+              <option value="lane3">Lane 3</option>
+              <option value="lane4">Lane 4</option>
+            </select>
+            <span id="roiHint">Click & drag on video to set ROI.</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline" id="roiEdit">Edit ROI</button>
+            <button class="btn btn-ghost" id="roiSave">Save ROI</button>
+            <button class="btn btn-ghost" id="roiReset">Reset Default</button>
+            <button class="btn btn-ghost" id="roiToggle">Show/Hide ROI</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="cameraStart">Start Camera</button>
+          <button class="btn btn-outline" id="cameraStop">Stop Camera</button>
+          <button class="btn btn-outline" id="switchCamera">Switch Camera</button>
+          <button class="btn btn-outline" onclick="capturePhoto()">Capture Photo</button>
+          <button class="btn btn-ghost" id="visionStart">Start AI Count</button>
+          <button class="btn btn-ghost" id="visionStop">Stop AI Count</button>
+          <button class="btn btn-outline" id="recordStart">Start Recording</button>
+          <button class="btn btn-outline" id="recordStop">Stop Recording</button>
+          <button class="btn btn-ghost" id="galleryClear">Clear Gallery</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="gallery-section">
+      <div class="section-title">Snapshot Gallery</div>
+      <div class="panel gallery-panel">
+        <div id="gallery" class="gallery-grid"></div>
+        <div class="gallery-empty" id="galleryEmpty">No snapshots yet. Capture one from the camera.</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
